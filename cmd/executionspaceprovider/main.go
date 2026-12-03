@@ -277,7 +277,6 @@ func (p *genericExecutionSpaceProvider) start(
 
 	labels := map[string]string{
 		"etos.eiffel-community.github.io/provider":               environmentrequest.Spec.Providers.ExecutionSpace.ID,
-		"etos.eiffel-community.github.io/environment-request":    environmentrequest.Spec.Name,
 		"etos.eiffel-community.github.io/environment-request-id": environmentrequest.Spec.ID,
 		"app.kubernetes.io/name":                                 "etr",
 		"app.kubernetes.io/part-of":                              "etos",

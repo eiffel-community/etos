@@ -66,7 +66,6 @@ func (d *IutCustomDefaulter) Default(ctx context.Context, iut *etosv1alpha2.Iut)
 	if iut.Labels == nil {
 		iut.Labels = make(map[string]string)
 	}
-	iut.Labels["etos.eiffel-community.github.io/environment-request"] = environmentrequest.Spec.Name
 	iut.Labels["etos.eiffel-community.github.io/environment-request-id"] = environmentrequest.Spec.ID
 	iut.Labels["etos.eiffel-community.github.io/provider"] = iut.Spec.ProviderID
 	iut.Labels["app.kubernetes.io/part-of"] = etos

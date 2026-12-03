@@ -73,7 +73,7 @@ type EnvironmentStatus struct {
 // +kubebuilder:printcolumn:name="Ready",type="string",JSONPath=".status.conditions[?(@.type==\"Active\")].status"
 // +kubebuilder:printcolumn:name="Reason",type="string",JSONPath=".status.conditions[?(@.type==\"Active\")].reason"
 // +kubebuilder:printcolumn:name="Description",type="string",JSONPath=".status.conditions[?(@.type==\"Active\")].message"
-// +kubebuilder:printcolumn:name="Environment Request",type="string",JSONPath=.metadata.labels.etos\.eiffel-community\.github\.io/environment-request
+// +kubebuilder:printcolumn:name="Environment Request",type="string",JSONPath=".metadata.ownerReferences[?(@.kind==\"EnvironmentRequest\")].name"
 // +kubebuilder:printcolumn:name="TestRun",type="string",JSONPath=.metadata.labels.etos\.eiffel-community\.github\.io/id
 type Environment struct {
 	metav1.TypeMeta `json:",inline"`
