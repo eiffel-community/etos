@@ -1682,7 +1682,7 @@ spec:
     - jsonPath: .status.conditions[?(@.type=="Active")].message
       name: Description
       type: string
-    - jsonPath: .metadata.labels.etos\.eiffel-community\.github\.io/environment-request
+    - jsonPath: .metadata.ownerReferences[?(@.kind=="EnvironmentRequest")].name
       name: Environment Request
       type: string
     - jsonPath: .metadata.labels.etos\.eiffel-community\.github\.io/id
@@ -1960,7 +1960,7 @@ spec:
     - jsonPath: .status.conditions[?(@.type=="Active")].message
       name: Description
       type: string
-    - jsonPath: .metadata.labels.etos\.eiffel-community\.github\.io/environment-request
+    - jsonPath: .metadata.ownerReferences[?(@.kind=="EnvironmentRequest")].name
       name: Environment Request
       type: string
     - jsonPath: .metadata.labels.etos\.eiffel-community\.github\.io/id
@@ -5251,7 +5251,7 @@ spec:
         env:
         - name: GOMEMLIMIT
           value: 750MiB
-        image: ghcr.io/eiffel-community/etos-controller:6783cc72
+        image: ghcr.io/eiffel-community/etos-controller:219425f9
         livenessProbe:
           httpGet:
             path: /healthz

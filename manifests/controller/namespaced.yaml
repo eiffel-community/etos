@@ -114,7 +114,7 @@ spec:
         env:
         - name: GOMEMLIMIT
           value: 750MiB
-        image: ghcr.io/eiffel-community/etos-controller:6783cc72
+        image: ghcr.io/eiffel-community/etos-controller:219425f9
         livenessProbe:
           httpGet:
             path: /healthz
