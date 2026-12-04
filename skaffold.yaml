@@ -7,6 +7,8 @@ build:
     - image: ghcr.io/eiffel-community/etos-controller
       docker:
         dockerfile: Dockerfile
+      buildArgs:
+        BUILD_REVISION: "{{.BUILD_REVISION}}"
       hooks:
         after:
           - command:
