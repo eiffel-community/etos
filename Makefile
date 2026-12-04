@@ -229,6 +229,7 @@ undeploy: kustomize ## Undeploy controller from the K8s cluster specified in ~/.
 # tagged with the name of the program.
 #
 # $1: Name of the program
+
 define build-docker-image
 .PHONY: $(strip $(1))-docker
 # Including the parameter name!
@@ -239,7 +240,7 @@ $(strip $(1))-docker:
     $(EXTRA_DOCKER_ARGS) \
     -f Dockerfile.provider \
     --build-arg PROVIDER=$(strip $(1)) \
-    --build-arg BUILD_REVISION=$(shell git rev-parse --short HEAD) \
+    --build-arg BUILD_REVISION=$(BUILD_REVISION) \
     -t ${IMG}
 endef
 
