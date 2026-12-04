@@ -71,7 +71,6 @@ var _ = Describe("Iut Webhook", func() {
 			Expect(defaulter.Default(ctx, obj)).ToNot(HaveOccurred())
 			By("checking that the default values are set")
 			Expect(obj.Labels).To(Equal(map[string]string{
-				"etos.eiffel-community.github.io/environment-request":    requestName,
 				"etos.eiffel-community.github.io/environment-request-id": requestID,
 				"etos.eiffel-community.github.io/cluster":                requestLabelCluster,
 				"etos.eiffel-community.github.io/provider":               providerID,

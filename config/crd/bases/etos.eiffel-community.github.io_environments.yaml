@@ -24,7 +24,7 @@ spec:
     - jsonPath: .status.conditions[?(@.type=="Active")].message
       name: Description
       type: string
-    - jsonPath: .metadata.labels.etos\.eiffel-community\.github\.io/environment-request
+    - jsonPath: .metadata.ownerReferences[?(@.kind=="EnvironmentRequest")].name
       name: Environment Request
       type: string
     - jsonPath: .metadata.labels.etos\.eiffel-community\.github\.io/id
@@ -302,7 +302,7 @@ spec:
     - jsonPath: .status.conditions[?(@.type=="Active")].message
       name: Description
       type: string
-    - jsonPath: .metadata.labels.etos\.eiffel-community\.github\.io/environment-request
+    - jsonPath: .metadata.ownerReferences[?(@.kind=="EnvironmentRequest")].name
       name: Environment Request
       type: string
     - jsonPath: .metadata.labels.etos\.eiffel-community\.github\.io/id

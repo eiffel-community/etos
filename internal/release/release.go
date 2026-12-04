@@ -32,7 +32,6 @@ func ReleaseJob(jobName, name, namespace string, environmentrequest *v1alpha1.En
 	labels := map[string]string{
 		"app.kubernetes.io/name":                                 name,
 		"app.kubernetes.io/part-of":                              "etos",
-		"etos.eiffel-community.github.io/environment-request":    environmentrequest.Spec.Name,
 		"etos.eiffel-community.github.io/environment-request-id": environmentrequest.Spec.ID,
 	}
 	if cluster := environmentrequest.Labels["etos.eiffel-community.github.io/cluster"]; cluster != "" {

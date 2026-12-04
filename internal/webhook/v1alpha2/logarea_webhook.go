@@ -66,7 +66,6 @@ func (d *LogAreaCustomDefaulter) Default(ctx context.Context, logarea *etosv1alp
 	if logarea.Labels == nil {
 		logarea.Labels = make(map[string]string)
 	}
-	logarea.Labels["etos.eiffel-community.github.io/environment-request"] = environmentrequest.Spec.Name
 	logarea.Labels["etos.eiffel-community.github.io/environment-request-id"] = environmentrequest.Spec.ID
 	logarea.Labels["etos.eiffel-community.github.io/provider"] = logarea.Spec.ProviderID
 	logarea.Labels["app.kubernetes.io/part-of"] = etos

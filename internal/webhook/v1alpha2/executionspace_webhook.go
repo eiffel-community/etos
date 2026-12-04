@@ -68,7 +68,6 @@ func (d *ExecutionSpaceCustomDefaulter) Default(ctx context.Context, executionsp
 	if executionspace.Labels == nil {
 		executionspace.Labels = make(map[string]string)
 	}
-	executionspace.Labels["etos.eiffel-community.github.io/environment-request"] = environmentrequest.Spec.Name
 	executionspace.Labels["etos.eiffel-community.github.io/environment-request-id"] = environmentrequest.Spec.ID
 	executionspace.Labels["etos.eiffel-community.github.io/provider"] = executionspace.Spec.ProviderID
 	executionspace.Labels["app.kubernetes.io/part-of"] = etos

@@ -33,7 +33,7 @@ var _ = Describe("ExecutionSpace Webhook", func() {
 
 		requestID           = "89224612-3851-45c9-95c0-72b719ae46ea"
 		requestIdentifier   = "fbb4096d-6529-4c39-bac3-08a7e45bf69a"
-		requestName         = "test-environment-request"
+		requestName         = "execution-space-provider-test"
 		requestLabelCluster = "cluster-sample"
 		providerID          = "execution-space-provider-sample"
 	)
@@ -63,6 +63,16 @@ var _ = Describe("ExecutionSpace Webhook", func() {
 	})
 
 	Context("When creating ExecutionSpace under Defaulting Webhook", func() {
+		It("preserves existing labels", func() {
+			obj.Labels = map[string]string{
+				"etos.eiffel-community.github.io/environment-request": "existing",
+				"example.com/other": "value",
+			}
+			Expect(defaulter.Default(ctx, obj)).To(Succeed())
+			Expect(obj.Labels).To(HaveKeyWithValue("etos.eiffel-community.github.io/environment-request", "existing"))
+			Expect(obj.Labels).To(HaveKeyWithValue("example.com/other", "value"))
+		})
+
 		It("Should apply defaults when a required field is empty", func() {
 			By("simulating a scenario where defaults should be applied")
 			obj.Labels = nil
@@ -71,7 +81,6 @@ var _ = Describe("ExecutionSpace Webhook", func() {
 			Expect(defaulter.Default(ctx, obj)).ToNot(HaveOccurred())
 			By("checking that the default values are set")
 			Expect(obj.Labels).To(Equal(map[string]string{
-				"etos.eiffel-community.github.io/environment-request":    requestName,
 				"etos.eiffel-community.github.io/environment-request-id": requestID,
 				"etos.eiffel-community.github.io/cluster":                requestLabelCluster,
 				"etos.eiffel-community.github.io/provider":               providerID,

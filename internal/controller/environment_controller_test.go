@@ -18,6 +18,11 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -27,6 +32,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
@@ -36,6 +42,85 @@ import (
 	etosv1alpha2 "github.com/eiffel-community/etos/api/v1alpha2"
 	"github.com/eiffel-community/etos/internal/controller/status"
 )
+
+var _ = Describe("Environment request metadata", func() {
+	It("displays the request owner in both API versions", func() {
+		const requestName = "environment-request-name"
+		const id = "89224612-3851-45c9-95c0-72b719ae46ea"
+		objects := []struct {
+			name   string
+			owners []metav1.OwnerReference
+			want   string
+		}{
+			{
+				name: "table-with-owner",
+				owners: []metav1.OwnerReference{
+					{APIVersion: "v1", Kind: "ConfigMap", Name: "unrelated", UID: "unrelated-uid"},
+					{APIVersion: etosv1alpha1.GroupVersion.String(), Kind: "EnvironmentRequest", Name: requestName, UID: "request-uid"},
+				},
+				want: requestName,
+			},
+			{name: "table-without-owner"},
+		}
+		httpClient, err := rest.HTTPClientFor(cfg)
+		Expect(err).NotTo(HaveOccurred())
+		for _, object := range objects {
+			environment := &etosv1alpha1.Environment{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:            object.name,
+					Namespace:       "default",
+					OwnerReferences: object.owners,
+					Labels:          map[string]string{"etos.eiffel-community.github.io/environment-request-id": id},
+				},
+				Spec: etosv1alpha1.EnvironmentSpec{
+					Name: "test", SuiteID: id, SubSuiteID: id, MainSuiteID: id, Artifact: id, Context: id,
+					Tests:    []etosv1alpha1.Test{},
+					Executor: &apiextensionsv1.JSON{Raw: []byte("{}")},
+					Iut:      &apiextensionsv1.JSON{Raw: []byte("{}")},
+					LogArea:  &apiextensionsv1.JSON{Raw: []byte("{}")},
+					Providers: &etosv1alpha1.Providers{
+						IUT: "iut", LogArea: "logarea", ExecutionSpace: "execution-space",
+					},
+				},
+			}
+			Expect(k8sClient.Create(ctx, environment)).To(Succeed())
+			DeferCleanup(func() {
+				Expect(k8sClient.Delete(ctx, environment)).To(Succeed())
+			})
+
+			for _, version := range []string{"v1alpha1", "v1beta1"} {
+				url := fmt.Sprintf("%s/apis/etos.eiffel-community.github.io/%s/namespaces/default/environments/%s", strings.TrimRight(cfg.Host, "/"), version, object.name)
+				request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+				Expect(err).NotTo(HaveOccurred())
+				request.Header.Set("Accept", "application/json;as=Table;g=meta.k8s.io;v=v1")
+				response, err := httpClient.Do(request)
+				Expect(err).NotTo(HaveOccurred())
+				if response.StatusCode != http.StatusOK {
+					body, err := io.ReadAll(response.Body)
+					Expect(err).NotTo(HaveOccurred())
+					Expect(response.Body.Close()).To(Succeed())
+					Fail(fmt.Sprintf("table request %s returned %d: %s", url, response.StatusCode, body))
+				}
+				var table metav1.Table
+				Expect(json.NewDecoder(response.Body).Decode(&table)).To(Succeed())
+				Expect(response.Body.Close()).To(Succeed())
+				Expect(table.Rows).To(HaveLen(1))
+				index := -1
+				for i, column := range table.ColumnDefinitions {
+					if column.Name == "Environment Request" {
+						index = i
+					}
+				}
+				Expect(index).NotTo(Equal(-1))
+				if object.want == "" {
+					Expect(table.Rows[0].Cells[index]).To(Or(BeNil(), Equal("")))
+				} else {
+					Expect(table.Rows[0].Cells[index]).To(Equal(object.want))
+				}
+			}
+		}
+	})
+})
 
 var _ = Describe("Environment Controller", func() {
 	Context("When reconciling a resource", func() {
@@ -238,7 +323,6 @@ func createIut(ctx context.Context, owner client.Object, environmentRequest *eto
 			Namespace: "default",
 			Labels: map[string]string{
 				"etos.eiffel-community.github.io/environment-request-id": environmentRequest.Spec.ID,
-				"etos.eiffel-community.github.io/environment-request":    environmentRequest.Spec.Name,
 				"etos.eiffel-community.github.io/provider":               owner.GetName(),
 			},
 		},
@@ -263,7 +347,6 @@ func createExecutor(ctx context.Context, owner client.Object, environmentRequest
 			Namespace: "default",
 			Labels: map[string]string{
 				"etos.eiffel-community.github.io/environment-request-id": environmentRequest.Spec.ID,
-				"etos.eiffel-community.github.io/environment-request":    environmentRequest.Spec.Name,
 				"etos.eiffel-community.github.io/provider":               owner.GetName(),
 			},
 		},
@@ -294,7 +377,6 @@ func createLogArea(ctx context.Context, owner client.Object, environmentRequest 
 			Namespace: "default",
 			Labels: map[string]string{
 				"etos.eiffel-community.github.io/environment-request-id": environmentRequest.Spec.ID,
-				"etos.eiffel-community.github.io/environment-request":    environmentRequest.Spec.Name,
 				"etos.eiffel-community.github.io/provider":               owner.GetName(),
 			},
 		},
