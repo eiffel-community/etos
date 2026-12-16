@@ -25,6 +25,7 @@ const (
 	ReportType   EventType = "report"
 	ShutdownType EventType = "shutdown"
 	StatusType   EventType = "status"
+	OutcomeType  EventType = "outcome"
 	PingType     EventType = "ping"
 )
 

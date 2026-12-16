@@ -1,0 +1,10 @@
+{
+  "event": "outcome",
+  "meta": "etos-test-runner",
+  "data": {
+    "name": "etos-test-runner",
+    "instance": "8ab88bab-3718-47db-b295-364e25165e1a",
+    "conclusion": "Great",
+    "verdict": "Passed"
+  }
+}
