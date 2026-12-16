@@ -23,7 +23,8 @@
         "message",
         "report",
         "artifact",
-        "status"
+        "status",
+        "outcome"
       ]
     },
     "meta": {
@@ -59,6 +60,9 @@
     },
     {
       "$ref": "#/$defs/status"
+    },
+    {
+      "$ref": "#/$defs/outcome"
     }
   ],
   "$defs": {
@@ -163,6 +167,21 @@
         },
         "data": {
           "$ref": "#/$defs/serviceStatus"
+        }
+      },
+      "required": [
+        "event",
+        "data"
+      ]
+    },
+    "outcome": {
+      "description": "The outcome of an ETOS service. User event.",
+      "properties": {
+        "event": {
+          "const": "outcome"
+        },
+        "data": {
+          "$ref": "#/$defs/serviceOutcome"
         }
       },
       "required": [
@@ -299,6 +318,51 @@
         "message": {
           "type": "string",
           "description": "A human readable message describing the status."
+        }
+      }
+    },
+    "serviceOutcome": {
+      "type": "object",
+      "description": "The outcome of an ETOS service, carried by an outcome event.",
+      "required": [
+        "name",
+        "instance",
+        "conclusion",
+        "verdict"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the service."
+        },
+        "instance": {
+          "type": "string",
+          "description": "The specific instance of the service."
+        },
+        "conclusion": {
+          "type": "string",
+          "description": "The conclusion of the service outcome.",
+          "enum": [
+            "Successful",
+            "Failed",
+            "Aborted",
+            "TimedOut",
+            "Inconclusive"
+          ]
+        },
+        "verdict": {
+          "type": "string",
+          "description": "The verdict of the service outcome.",
+          "enum": [
+            "Passed",
+            "Failed",
+            "Inconclusive",
+            "None"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "description": "A human readable message describing the reason of the outcome."
         }
       }
     }

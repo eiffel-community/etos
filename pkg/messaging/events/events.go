@@ -52,6 +52,8 @@ func Parse(event BareEvent) (Event, error) {
 		return parseEvent[Report](event)
 	case ShutdownType:
 		return parseEvent[Shutdown](event)
+	case OutcomeType:
+		return parseEvent[Outcome](event)
 	case StatusType:
 		return parseEvent[Status](event)
 	case PingType:
