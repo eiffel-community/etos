@@ -16,9 +16,10 @@
 """Tests for the ETOS client download reconciliation."""
 
 import hashlib
+import socket
 from unittest.mock import MagicMock
 
-from etos_client.shared.downloader import Downloadable, Downloader
+from etos_client.shared.downloader import TCP_USER_TIMEOUT, Downloadable, Downloader
 
 
 class _FakeResponse:
@@ -137,3 +138,15 @@ def test_breakdown_groups_by_sub_suite(tmp_path):
     breakdown = downloader.reconciler.breakdown()
     assert breakdown[str(suite_0)] == (2, 2)
     assert breakdown[str(suite_1)] == (1, 1)
+
+
+def test_connections_detect_silently_dropped_peers():
+    """Download connections use TCP keepalive and a bounded unacknowledged-data timeout."""
+    downloader = Downloader()
+    http = getattr(downloader, "_Downloader__http")
+    pool = http.adapter.poolmanager.connection_from_url("https://example")
+    options = pool.conn_kw["socket_options"]
+
+    assert (socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1) in options
+    if hasattr(socket, "TCP_USER_TIMEOUT"):
+        assert (socket.IPPROTO_TCP, socket.TCP_USER_TIMEOUT, TCP_USER_TIMEOUT) in options
