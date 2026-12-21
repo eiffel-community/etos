@@ -218,10 +218,26 @@ func TestEventsStopsAfterEmptyReconnects(t *testing.T) {
 // TestEventsDecodingErrorStops verifies that an event that cannot be decoded is yielded as an
 // error and stops the iteration.
 func TestEventsDecodingErrorStops(t *testing.T) {
-	fake := &fakeSSEServer{responses: []string{sseEvent(1, "unknown", "{}"), sseEvent(2, "shutdown", testShutdown)}}
+	fake := &fakeSSEServer{responses: []string{
+		"id: not-a-number\nevent: status\ndata: " + testStatus + "\n\n",
+		sseEvent(2, "shutdown", testShutdown),
+	}}
 	types, errs := collect(t, fake)
 	if len(types) != 0 || len(errs) != 1 {
 		t.Fatalf("got types %v and errors %v, want one error", types, errs)
+	}
+}
+
+// TestEventsYieldsUnknownEvents verifies that events of the "unknown" type, and of types that the
+// subscriber does not recognize, are yielded as Unknown instead of stopping the iteration.
+func TestEventsYieldsUnknownEvents(t *testing.T) {
+	fake := &fakeSSEServer{responses: []string{
+		sseEvent(1, "unknown", "{}") + sseEvent(2, "newtype", `{"key":"value"}`) + sseEvent(3, "shutdown", testShutdown),
+	}}
+	types, errs := collect(t, fake)
+	want := []events.EventType{events.UnknownType, "newtype", events.ShutdownType}
+	if !equal(types, want) || len(errs) != 0 {
+		t.Fatalf("got types %v and errors %v, want %v", types, errs, want)
 	}
 }
 

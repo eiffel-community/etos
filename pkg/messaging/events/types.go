@@ -26,6 +26,7 @@ const (
 	ShutdownType EventType = "shutdown"
 	StatusType   EventType = "status"
 	PingType     EventType = "ping"
+	UnknownType  EventType = "unknown"
 )
 
 // String returns the string representation of the EventType.

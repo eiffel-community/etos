@@ -17,7 +17,6 @@ package events
 
 import (
 	"encoding/json"
-	"fmt"
 )
 
 type Event interface {
@@ -42,6 +41,7 @@ func (e ValidationError) Error() string {
 }
 
 // Parse takes a BareEvent and attempts to parse it into a specific Event type based on the EventType.
+// Events of the "unknown" type, or of a type that is not recognized, are parsed as Unknown.
 func Parse(event BareEvent) (Event, error) {
 	switch event.Event {
 	case MessageType:
@@ -57,7 +57,7 @@ func Parse(event BareEvent) (Event, error) {
 	case PingType:
 		return parseEvent[Ping](event)
 	default:
-		return nil, &ValidationError{Message: fmt.Sprintf("unsupported event type: %s", event.Event)}
+		return parseEvent[Unknown](event)
 	}
 }
 
