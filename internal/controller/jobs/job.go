@@ -258,7 +258,8 @@ func getLatestPodByCreationTimestamp(pods []corev1.Pod) *corev1.Pod {
 // terminationLog reads the termination-log part of the ESR pod and returns it.
 func terminationLog(ctx context.Context, pod *corev1.Pod, containerName string) (*Result, error) {
 	logger := log.FromContext(ctx)
-	logger.Info("Reading termination-log from pod: ", "pod", pod, "container", containerName)
+	// Log only the pod key, the pod spec may contain secrets in environment variables.
+	logger.Info("Reading termination-log from pod", "pod", client.ObjectKeyFromObject(pod), "container", containerName)
 
 	for _, status := range pod.Status.ContainerStatuses {
 		if status.Name == containerName {
