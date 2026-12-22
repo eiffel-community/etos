@@ -22,7 +22,7 @@ from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
-from requests.exceptions import HTTPError
+from requests.exceptions import HTTPError, ReadTimeout
 
 from etos_client.etos.v1beta1 import etos as etos_module
 from etos_client.etos.v1beta1.etos import Etos
@@ -115,3 +115,64 @@ def test_interrupt_aborts_testrun_and_preserves_signal_status(
     assert signal.getsignal(signal.SIGTERM) == original_handlers[signal.SIGTERM]
     if abort_error is not None:
         assert "Failed to abort ETOS testrun" in caplog.text
+
+
+def _start_etos(monkeypatch: pytest.MonkeyPatch, post_side_effect: object) -> tuple[Etos, Mock]:
+    """Create an Etos client whose start request fails with the given side effect."""
+    etos = Etos({"<cluster>": "http://localhost", "-v": False}, Mock())
+    etos.start_request = Mock()
+    etos.start_request.from_args.return_value = Mock(
+        parent_activity="activity", model_dump=Mock(return_value={})
+    )
+    http = Mock()
+    http.post.side_effect = post_side_effect
+    monkeypatch.setattr(etos_module, "Http", Mock(return_value=http))
+    return etos, http
+
+
+def _abort_start_url(http: Mock) -> str:
+    """Return the abort URL for the idempotency key used by the start request."""
+    key = http.post.call_args.kwargs["headers"]["Idempotency-Key"]
+    return f"http://localhost/api/v1beta1/testrun/start/{key}"
+
+
+@pytest.mark.parametrize(
+    ("abort_status", "message"),
+    [(200, "start request was aborted"), (404, "contact ETOS support")],
+)
+def test_start_timeout_aborts_start_request(
+    monkeypatch: pytest.MonkeyPatch, abort_status: int, message: str
+) -> None:
+    """Abort the start request after a timeout, falling back on clusters without support."""
+    etos, http = _start_etos(monkeypatch, ReadTimeout())
+    http.delete.return_value = Mock(status_code=abort_status)
+
+    response, error = etos._Etos__start()  # pylint: disable=protected-access
+
+    assert response is None
+    assert message in error
+    http.delete.assert_called_once_with(_abort_start_url(http), headers=etos.headers)
+
+
+@pytest.mark.parametrize(
+    ("signum", "expected_status"),
+    [(signal.SIGINT, 130), (signal.SIGTERM, 143)],
+)
+def test_interrupt_during_start_aborts_start_request(
+    monkeypatch: pytest.MonkeyPatch, signum: signal.Signals, expected_status: int
+) -> None:
+    """Abort the start request and exit with a signal status if interrupted while starting."""
+    original_handlers = {
+        signal.SIGINT: signal.getsignal(signal.SIGINT),
+        signal.SIGTERM: signal.getsignal(signal.SIGTERM),
+    }
+    etos, http = _start_etos(monkeypatch, lambda *_args, **_kwargs: _send_signal(signum))
+    http.delete.side_effect = partial(_abort_with_signals_ignored, Mock(status_code=200))
+
+    with pytest.raises(SystemExit) as exit_info:
+        etos._Etos__start()  # pylint: disable=protected-access
+
+    assert exit_info.value.code == expected_status
+    http.delete.assert_called_once_with(_abort_start_url(http), headers=etos.headers)
+    assert signal.getsignal(signal.SIGINT) == original_handlers[signal.SIGINT]
+    assert signal.getsignal(signal.SIGTERM) == original_handlers[signal.SIGTERM]
