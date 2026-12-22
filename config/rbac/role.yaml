@@ -63,6 +63,15 @@ rules:
   verbs:
   - get
 - apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+- apiGroups:
   - etos.eiffel-community.github.io
   resources:
   - clusters

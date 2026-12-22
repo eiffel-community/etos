@@ -130,6 +130,7 @@ var validResourceNames = map[string]bool{
 	"roles": true, "rolebindings": true,
 	"ingresses": true,
 	"jobs":      true, "jobs/status": true,
+	"leases": true,
 }
 
 // hasOnlyValidResourceNames checks that every resource name in the rules is in the whitelist.
@@ -183,6 +184,7 @@ var _ = Describe("RBAC Rules", func() {
 			{"rbac.authorization.k8s.io", "roles", []string{"get", "create", "patch"}},
 			{"rbac.authorization.k8s.io", "rolebindings", []string{"get", "create", "patch"}},
 			{"networking.k8s.io", "ingresses", []string{"get", "create", "patch", "delete"}},
+			{"coordination.k8s.io", "leases", []string{"get", "list", "create", "delete"}},
 		},
 		"testrun_controller.go": {
 			{"etos.eiffel-community.github.io", "testruns", []string{"get", "list", "watch", "create", "update", "delete", "deletecollection"}},
