@@ -130,7 +130,9 @@ class SSEClient:
         """SSE protocol version."""
         return "v2alpha"
 
-    def __connect(self, stream_id: str, is_initial_connection=False) -> Iterable[bytes]:
+    def __connect(
+        self, stream_id: str, is_initial_connection=False, traceparent: Optional[str] = None
+    ) -> Iterable[bytes]:
         """Handle connection for reconnections."""
         if is_initial_connection:
             # Use LogRetry with extended retries for initial connection
@@ -149,9 +151,11 @@ class SSEClient:
             # Standard retries for reconnections
             retries = RETRIES
 
-        return self.__do_connect(stream_id, retries)
+        return self.__do_connect(stream_id, retries, traceparent)
 
-    def __do_connect(self, stream_id: str, retries: Retry) -> Iterable[bytes]:
+    def __do_connect(
+        self, stream_id: str, retries: Retry, traceparent: Optional[str] = None
+    ) -> Iterable[bytes]:
         """Connect to an event-stream server with the given retry policy.
 
         Sets the attribute `__release` which must be closed before exiting.
@@ -162,6 +166,8 @@ class SSEClient:
         }
         if self.last_event_id is not None:
             headers["Last-Event-ID"] = str(self.last_event_id)
+        if traceparent is not None:
+            headers["traceparent"] = traceparent
 
         try:
             filter_param = "&".join(f"filter={value}" for value in self.event_filter)
@@ -307,14 +313,26 @@ class SSEClient:
             raise RetryableServerError(reason)
         raise NonRetryableServerError(reason)
 
-    def event_stream(self, stream_id: str, end_time: Optional[float] = None) -> Iterable[Event]:
-        """Follow the ETOS SSE event stream."""
+    def event_stream(
+        self,
+        stream_id: str,
+        end_time: Optional[float] = None,
+        traceparent: Optional[str] = None,
+    ) -> Iterable[Event]:
+        """Follow the ETOS SSE event stream.
+
+        :param stream_id: ID of the testrun to stream events for.
+        :param end_time: Time at which to stop following the stream.
+        :param traceparent: W3C trace context of the testrun, sent on every connection.
+        """
         stream = []
         while not self.__shutdown:
             if end_time is not None and time.time() >= end_time:
                 raise TimeoutError("Timed out!")
             while self.__connected is False:
-                stream = self.__connect(stream_id, is_initial_connection=not bool(stream))
+                stream = self.__connect(
+                    stream_id, is_initial_connection=not bool(stream), traceparent=traceparent
+                )
                 time.sleep(1)
                 if not stream:
                     self.logger.warning("Failed connecting to stream. Reconnecting")

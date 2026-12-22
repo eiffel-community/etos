@@ -17,6 +17,7 @@
 
 import json
 from typing import Iterable, Optional
+from unittest.mock import Mock
 
 import pytest
 from etos_lib.messaging.events import Message, Shutdown
@@ -61,9 +62,11 @@ class FakeServer:  # pylint: disable=too-few-public-methods
         self.last_event_ids: list[Optional[int]] = []
         client._SSEClient__connect = self._connect  # pylint: disable=protected-access
 
-    def _connect(self, _: str, is_initial_connection: bool = False) -> Iterable[bytes]:
+    def _connect(
+        self, _: str, is_initial_connection: bool = False, traceparent: Optional[str] = None
+    ) -> Iterable[bytes]:
         """Record the Last-Event-ID of the connection and return the next response."""
-        del is_initial_connection
+        del is_initial_connection, traceparent
         self.client._SSEClient__connected = True  # pylint: disable=protected-access
         if not self.responses:
             self.client._SSEClient__shutdown = True  # pylint: disable=protected-access
@@ -101,6 +104,26 @@ def test_reconnect_sends_last_event_id(client: SSEClient):
     events = list(client.event_stream("id"))
     assert [event.id for event in events] == [1, 9, 12, 20]
     assert server.last_event_ids == [None, 9]
+
+
+def test_traceparent_is_sent_on_every_connection(client: SSEClient):
+    """Test that the testrun traceparent is sent on the first connection and on reconnects."""
+    traceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+    pool = Mock()
+    pool.request.side_effect = [
+        Mock(
+            status=200,
+            headers={"Content-Type": "text/event-stream"},
+            stream=Mock(return_value=iter([body.encode("utf-8")])),
+        )
+        for body in (message(1), shutdown(2))
+    ]
+    client._SSEClient__pool = pool
+    events = list(client.event_stream("id", traceparent=traceparent))
+    assert [event.id for event in events] == [1, 2]
+    headers = [call.kwargs["headers"] for call in pool.request.call_args_list]
+    assert [header.get("traceparent") for header in headers] == [traceparent, traceparent]
+    assert headers[1]["Last-Event-ID"] == "1"
 
 
 def test_ping_updates_last_event_id(client: SSEClient):
