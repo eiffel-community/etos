@@ -372,6 +372,17 @@ func (r *ETOSApiDeployment) role(name types.NamespacedName, labelName, clusterNa
 					"get", "list", "watch",
 				},
 			},
+			{
+				// Leases mark keyed start requests as aborted, so that an abort is not lost
+				// when it arrives before the start request has created its TestRun.
+				APIGroups: []string{"coordination.k8s.io"},
+				Resources: []string{
+					"leases",
+				},
+				Verbs: []string{
+					"create", "get", "list", "delete",
+				},
+			},
 		},
 	}
 }
