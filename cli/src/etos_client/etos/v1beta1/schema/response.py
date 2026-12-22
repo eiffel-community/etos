@@ -15,6 +15,7 @@
 # limitations under the License.
 """ETOS v1beta1 response schema."""
 
+from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -27,6 +28,8 @@ class ResponseSchema(BaseModel):
     tercc: UUID
     artifact_id: UUID
     artifact_identity: str
+    # W3C trace context of the testrun; older ETOS APIs do not return it.
+    traceparent: Optional[str] = None
 
     @classmethod
     def from_response(cls, response: dict) -> "ResponseSchema":
@@ -36,4 +39,5 @@ class ResponseSchema(BaseModel):
             tercc=response.get("tercc"),  # type: ignore
             artifact_id=response.get("artifact_id"),  # type: ignore
             artifact_identity=response.get("artifact_identity"),  # type: ignore
+            traceparent=response.get("traceparent"),
         )

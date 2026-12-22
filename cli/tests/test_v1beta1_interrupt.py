@@ -67,6 +67,7 @@ def test_interrupt_aborts_testrun_and_preserves_signal_status(
         tercc=UUID("12345678-1234-4321-abcd-123456789abc"),
         artifact_id=UUID("12345678-1234-4321-abcd-123456789abd"),
         artifact_identity="test-artifact",
+        traceparent="00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
     )
     mocks = Mock()
     mocks.downloader.downloads = []
@@ -106,7 +107,7 @@ def test_interrupt_aborts_testrun_and_preserves_signal_status(
     )
     mocks.http.delete.assert_called_once_with(
         f"http://localhost/api/v1beta1/testrun/{response.tercc}",
-        headers=etos.headers,
+        headers={**etos.headers, "traceparent": response.traceparent},
     )
     mocks.abort_response.raise_for_status.assert_called_once_with()
     mocks.downloader.stop.assert_called_once_with(False)

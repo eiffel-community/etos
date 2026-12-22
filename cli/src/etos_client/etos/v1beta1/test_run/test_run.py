@@ -19,7 +19,7 @@ import logging
 import sys
 import time
 from pathlib import Path
-from typing import Union
+from typing import Optional, Union
 
 from etos_lib.messaging.events import Artifact, Message, Report, Shutdown
 from etos_lib.messaging.types import Conclusion, Result, Verdict
@@ -77,14 +77,20 @@ class TestRun:
         """Track, and wait for, an ETOS test run."""
         self.__log_debug_information(response)
         try:
-            shutdown = self.stream(sse_client, str(response.tercc), end_time)
+            shutdown = self.stream(sse_client, str(response.tercc), end_time, response.traceparent)
         finally:
             sse_client.close()
         return shutdown
 
-    def stream(self, sse_client: SSEClient, stream_id: str, end_time: float) -> Shutdown:
+    def stream(
+        self,
+        sse_client: SSEClient,
+        stream_id: str,
+        end_time: float,
+        traceparent: Optional[str] = None,
+    ) -> Shutdown:
         """Stream SSE."""
-        for event in sse_client.event_stream(stream_id, end_time):
+        for event in sse_client.event_stream(stream_id, end_time, traceparent):
             if time.time() >= end_time:
                 raise TimeoutError("Timed out!")
             if isinstance(event, Shutdown):

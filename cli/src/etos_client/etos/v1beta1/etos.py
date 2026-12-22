@@ -167,7 +167,10 @@ class Etos:
         url = f"{self.cluster}/api/{self.version}/testrun/{response.tercc}"
         self.logger.info("Requesting ETOS testrun abort using %r", url)
         http = Http(retry=HTTP_RETRY_PARAMETERS, timeout=START_REQUEST_TIMEOUT)
-        abort_response = http.delete(url, headers=self.headers)
+        headers = self.headers
+        if response.traceparent is not None:
+            headers["traceparent"] = response.traceparent
+        abort_response = http.delete(url, headers=headers)
         abort_response.raise_for_status()
 
     def __wait(self, response: ResponseSchema) -> Result:
