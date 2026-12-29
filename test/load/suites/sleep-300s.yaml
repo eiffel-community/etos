@@ -1,0 +1,16 @@
+name: etos-load-sleep-300s
+schemaVersion: v1beta1
+suites:
+- priority: 1
+  testExecutions:
+  - id: 4cefc057-8f3f-5af9-bcc9-3909cc0c03d0
+    testCase:
+      id: etos-load/sleep-1.1
+      version: v1
+    execution:
+      command: bash -c 'start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && echo "etos-load id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" > "${LOG_PATH:-.}/etos-load-$ETOS_LOAD_ID.log"'
+    environment:
+      testRunner: ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-noble
+      environmentVariables:
+        ETOS_LOAD_ID: '1.1'
+        ETOS_LOAD_SLEEP: '300'

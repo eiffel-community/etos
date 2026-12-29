@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=72", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "etos_load"
+version = "0.1.0"
+description = "Load tests for ETOS."
+readme = "README.md"
+license = { text  = "Apache License, Version 2.0" }
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: Apache Software License"
+]
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml~=6.0",
+]
+
+[project.optional-dependencies]
+client = ["etos_client"]
+testing = ["pytest", "pytest-cov"]
+
+[project.scripts]
+etos-load = "etos_load.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/eiffel-community/etos"
+Repository = "https://github.com/eiffel-community/etos"
+
+[tool.black]
+line-length = 100
+
+[tool.pytest.ini_options]
+addopts = "--cov etos_load --cov-report term-missing --verbose"
+norecursedirs = ["dist", "build", ".tox"]
+testpaths = ["tests"]
+
+[tool.setuptools.packages]
+find = { where = ["src"], exclude = ["tests"] }
