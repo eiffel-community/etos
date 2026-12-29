@@ -1,0 +1,68 @@
+name: etos-load-sleep-1s-5-suites
+schemaVersion: v1beta1
+suites:
+- priority: 1
+  testExecutions:
+  - id: ef15d71a-fe3e-513b-940b-2d735b700367
+    testCase:
+      id: etos-load/sleep-1.1
+      version: v1
+    execution:
+      command: start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && echo "etos-load id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" > "${LOG_PATH:-.}/etos-load-$ETOS_LOAD_ID.log"
+    environment:
+      testRunner: ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-noble
+      environmentVariables:
+        ETOS_LOAD_ID: '1.1'
+        ETOS_LOAD_SLEEP: '1'
+- priority: 1
+  testExecutions:
+  - id: db942fdd-7ab8-5916-b843-4b47abf1da5b
+    testCase:
+      id: etos-load/sleep-2.1
+      version: v1
+    execution:
+      command: start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && echo "etos-load id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" > "${LOG_PATH:-.}/etos-load-$ETOS_LOAD_ID.log"
+    environment:
+      testRunner: ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-noble
+      environmentVariables:
+        ETOS_LOAD_ID: '2.1'
+        ETOS_LOAD_SLEEP: '1'
+- priority: 1
+  testExecutions:
+  - id: 4d51b9e3-19f1-5740-958f-1e1ee5c69951
+    testCase:
+      id: etos-load/sleep-3.1
+      version: v1
+    execution:
+      command: start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && echo "etos-load id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" > "${LOG_PATH:-.}/etos-load-$ETOS_LOAD_ID.log"
+    environment:
+      testRunner: ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-noble
+      environmentVariables:
+        ETOS_LOAD_ID: '3.1'
+        ETOS_LOAD_SLEEP: '1'
+- priority: 1
+  testExecutions:
+  - id: 01f4e4ef-7603-5f74-8377-f653915caba2
+    testCase:
+      id: etos-load/sleep-4.1
+      version: v1
+    execution:
+      command: start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && echo "etos-load id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" > "${LOG_PATH:-.}/etos-load-$ETOS_LOAD_ID.log"
+    environment:
+      testRunner: ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-noble
+      environmentVariables:
+        ETOS_LOAD_ID: '4.1'
+        ETOS_LOAD_SLEEP: '1'
+- priority: 1
+  testExecutions:
+  - id: 40c2fd55-f307-582d-9fdf-bbb169ca0f2d
+    testCase:
+      id: etos-load/sleep-5.1
+      version: v1
+    execution:
+      command: start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && echo "etos-load id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" > "${LOG_PATH:-.}/etos-load-$ETOS_LOAD_ID.log"
+    environment:
+      testRunner: ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-noble
+      environmentVariables:
+        ETOS_LOAD_ID: '5.1'
+        ETOS_LOAD_SLEEP: '1'

@@ -22,8 +22,9 @@ jobs:
       - name: Install check-jsonschema
         run: pip install check-jsonschema
 
-      - name: Validate example against JSON schema
+      - name: Validate examples against JSON schema
         run: |
           check-jsonschema \
             --schemafile schemas/suite/v1beta1/suite.schema.json \
-            schemas/suite/v1beta1/example.yaml
+            schemas/suite/v1beta1/example.yaml \
+            test/load/suites/*.yaml

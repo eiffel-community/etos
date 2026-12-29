@@ -1,0 +1,16 @@
+name: etos-load-sleep-60s
+schemaVersion: v1beta1
+suites:
+- priority: 1
+  testExecutions:
+  - id: 1414855a-7ba8-5a70-9551-ebb65f7e303c
+    testCase:
+      id: etos-load/sleep-1.1
+      version: v1
+    execution:
+      command: start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && echo "etos-load id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" > "${LOG_PATH:-.}/etos-load-$ETOS_LOAD_ID.log"
+    environment:
+      testRunner: ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-noble
+      environmentVariables:
+        ETOS_LOAD_ID: '1.1'
+        ETOS_LOAD_SLEEP: '60'
