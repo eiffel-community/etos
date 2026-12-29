@@ -8,7 +8,7 @@ suites:
       id: etos-load/sleep-1.1
       version: v1
     execution:
-      command: start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && echo "etos-load id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" > "${LOG_PATH:-.}/etos-load-$ETOS_LOAD_ID.log"
+      command: bash -c 'start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && echo "etos-load id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" > "${LOG_PATH:-.}/etos-load-$ETOS_LOAD_ID.log"'
     environment:
       testRunner: ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-noble
       environmentVariables:

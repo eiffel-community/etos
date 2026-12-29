@@ -16,6 +16,7 @@
 # limitations under the License.
 """Generate ETOS v1beta1 load test suites."""
 
+import shlex
 import uuid
 from typing import Any
 
@@ -25,11 +26,14 @@ DEFAULT_TEST_RUNNER = "ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-nob
 TEST_LOG_PREFIX = "etos-load"
 # Each test execution sleeps and then writes a single line to its own log file.
 # The check command uses these files to verify that every test ran and to get timings.
-COMMAND = (
+SCRIPT = (
     'start=$(date +%s.%N) && sleep "$ETOS_LOAD_SLEEP" && end=$(date +%s.%N) && '
     f'echo "{TEST_LOG_PREFIX} id=$ETOS_LOAD_ID host=$(hostname) start=$start end=$end" '
     f'> "${{LOG_PATH:-.}}/{TEST_LOG_PREFIX}-$ETOS_LOAD_ID.log"'
 )
+# The test runner executes the first word of the command as a program, with the rest
+# as its arguments, so the script must run in its own shell.
+COMMAND = f"bash -c {shlex.quote(SCRIPT)}"
 _ID_NAMESPACE = uuid.UUID("6f1f4a8e-3d0b-4c55-9a51-2b8f0c7d9e14")
 
 

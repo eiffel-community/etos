@@ -16,12 +16,14 @@
 """Tests for the load test suite generator."""
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
 
-from etos_load.suite import count_tests, dump, generate
+from etos_load.suite import COMMAND, count_tests, dump, generate
 
 SUITES = Path(__file__).parent.parent.joinpath("suites")
 
@@ -69,3 +71,15 @@ def test_dump_is_json_compatible():
         assert all(
             isinstance(v, str) for v in execution["environment"]["environmentVariables"].values()
         )
+
+
+def test_command_writes_test_log(tmp_path):
+    """Test that the command writes its log when run like the test runner's executor.sh does.
+
+    The test runner expands the command in a shell and then executes the first word with
+    the rest as arguments.
+    """
+    env = dict(os.environ, LOG_PATH=str(tmp_path), ETOS_LOAD_ID="1.1", ETOS_LOAD_SLEEP="0")
+    subprocess.run(["/bin/bash", "-c", f'run() {{ "$@"; }}; run {COMMAND}'], env=env, check=True)
+    log = tmp_path.joinpath("etos-load-1.1.log").read_text(encoding="utf-8")
+    assert log.startswith("etos-load id=1.1 ")
