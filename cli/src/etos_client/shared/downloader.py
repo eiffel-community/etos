@@ -16,6 +16,7 @@
 """ETOS Client log downloader module."""
 
 import logging
+import socket
 import time
 import traceback
 import hashlib
@@ -26,6 +27,7 @@ from queue import Queue, Empty
 from json import JSONDecodeError
 
 from pydantic import BaseModel
+from urllib3.connection import HTTPConnection
 from urllib3.exceptions import MaxRetryError, NewConnectionError
 from urllib3.util import Retry
 import requests
@@ -48,6 +50,30 @@ HTTP_RETRY_PARAMETERS = Retry(
     # 413, 429, 503 + 404 (for cases when the file is not uploaded immediately)
     status_forcelist=list(Retry.RETRY_AFTER_STATUS_CODES) + [404],
 )
+
+# Firewalls/NATs may silently forget idle pooled connections and discard their packets.
+# A request on such a connection may hang for ~15 minutes until the kernel gives up
+# retransmitting (net.ipv4.tcp_retries2). Keepalive and TCP_USER_TIMEOUT detect dead
+# connections quickly so the request is retried on a new connection.
+TCP_KEEPALIVE_IDLE = 30  # seconds
+TCP_KEEPALIVE_INTERVAL = 10  # seconds
+TCP_KEEPALIVE_COUNT = 3
+TCP_USER_TIMEOUT = 60_000  # milliseconds
+
+
+def socket_options() -> list[tuple[int, int, int]]:
+    """Socket options for detecting dead connections, limited to those the platform supports."""
+    options = list(HTTPConnection.default_socket_options)
+    options.append((socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1))
+    for name, value in (
+        ("TCP_KEEPIDLE", TCP_KEEPALIVE_IDLE),
+        ("TCP_KEEPINTVL", TCP_KEEPALIVE_INTERVAL),
+        ("TCP_KEEPCNT", TCP_KEEPALIVE_COUNT),
+        ("TCP_USER_TIMEOUT", TCP_USER_TIMEOUT),
+    ):
+        if hasattr(socket, name):
+            options.append((socket.IPPROTO_TCP, getattr(socket, name), value))
+    return options
 
 
 class Downloadable(BaseModel):
@@ -96,6 +122,8 @@ class Downloader(Thread):  # pylint:disable=too-many-instance-attributes
         self.__clear_queue = True
         self.__lock = Lock()
         self.__http = Http(retry=HTTP_RETRY_PARAMETERS)
+        # Applied to every connection pool created from now on (no pools exist yet).
+        self.__http.adapter.poolmanager.connection_pool_kw["socket_options"] = socket_options()
         self.failed: bool = False
         self.downloads: set[str] = set()
         self.reconciler = DownloadReconciler()
