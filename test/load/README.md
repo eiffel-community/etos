@@ -24,10 +24,13 @@ The [suites](suites) directory contains v1beta1 test suites:
 
 | Suite | Test executions | Sleep |
 |---|---|---|
-| `sleep-1s.yaml` | 1 | 1 s |
 | `sleep-60s.yaml` | 1 | 60 s |
-| `sleep-1s-10-tests.yaml` | 10 in one suite | 1 s |
-| `sleep-1s-5-suites.yaml` | 1 in each of 5 suites | 1 s |
+| `sleep-300s.yaml` | 1 | 300 s |
+| `sleep-60s-10-tests.yaml` | 10 in one suite | 60 s |
+| `sleep-60s-5-suites.yaml` | 1 in each of 5 suites | 60 s |
+
+The time from the start of a testrun until its tests run varies between testruns. Long
+sleeps make sure that the tests of many testruns run at the same time.
 
 Other suites can be generated:
 
@@ -46,7 +49,7 @@ line containing its ID, the hostname of the test runner and the start and end ti
 ```bash
 etos-load run https://etos.example.com \
     --identity pkg:example/my-artifact@1.0.0 \
-    --test-suite https://example.com/suites/sleep-1s.yaml \
+    --test-suite https://example.com/suites/sleep-60s.yaml \
     --count 20 --concurrency 10 --interval 5 \
     --timeout 1800
 ```
@@ -64,6 +67,7 @@ testruns are done:
 
 ```
 Testruns: 20, passed: 19, failed: 1
+Max concurrent testruns: 20, tests: 18
 
 Timing (s)                  min      p50      p95      max
 duration                   88.0     95.0    121.0    130.0
@@ -78,6 +82,9 @@ The command exits with a non-zero exit code if any testrun failed. Use `--json` 
 write the summary to a file.
 
 ### Timings
+
+`Max concurrent` is the largest number of testruns (etosctl running) and of test
+executions that were running at the same time.
 
 - `duration`: from the start of etosctl until it exited.
 - `time_to_first_test`: from the start of etosctl until the first test execution started.
@@ -96,7 +103,7 @@ testrun with etosctl directly and verify it with `etos-load check`:
 mkdir -p workspace
 etosctl -v testrun v1beta1 start -w workspace \
     -i pkg:example/my-artifact@1.0.0 \
-    -s https://example.com/suites/sleep-1s.yaml \
+    -s https://example.com/suites/sleep-60s.yaml \
     https://etos.example.com > workspace/client.log 2>&1
 etos-load check workspace --tests 1 --exit-code $?
 ```

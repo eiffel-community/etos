@@ -1,9 +1,9 @@
-name: etos-load-sleep-1s
+name: etos-load-sleep-300s
 schemaVersion: v1beta1
 suites:
 - priority: 1
   testExecutions:
-  - id: 8561aa54-1e25-522e-ae5e-261f3473629f
+  - id: 4cefc057-8f3f-5af9-bcc9-3909cc0c03d0
     testCase:
       id: etos-load/sleep-1.1
       version: v1
@@ -13,4 +13,4 @@ suites:
       testRunner: ghcr.io/eiffel-community/etos-base-test-runner:ubuntu-noble
       environmentVariables:
         ETOS_LOAD_ID: '1.1'
-        ETOS_LOAD_SLEEP: '1'
+        ETOS_LOAD_SLEEP: '300'

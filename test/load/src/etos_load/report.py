@@ -39,6 +39,23 @@ def percentile(values: list[float], percent: float) -> float:
     return ordered[rank - 1]
 
 
+def max_concurrent(intervals: Iterable[tuple[float, float]]) -> int:
+    """Get the largest number of intervals that overlap at any point in time.
+
+    Intervals that only touch, where one ends when the other starts, do not overlap.
+    """
+    events = []
+    for start, end in intervals:
+        events += [(start, 1), (end, -1)]
+    # At equal times, ends (-1) sort before starts (+1).
+    events.sort()
+    current = highest = 0
+    for _, change in events:
+        current += change
+        highest = max(highest, current)
+    return highest
+
+
 def summarize(results: list[RunResult]) -> dict[str, Any]:
     """Summarize load test results."""
     failed = [result for result in results if not result.passed]
@@ -60,6 +77,16 @@ def summarize(results: list[RunResult]) -> dict[str, Any]:
         "passed": len(results) - len(failed),
         "failed": len(failed),
         "timings": timings,
+        "max_concurrent": {
+            "testruns": max_concurrent(
+                (result.started, result.finished)
+                for result in results
+                if result.started is not None and result.finished is not None
+            ),
+            "tests": max_concurrent(
+                (test.start, test.end) for result in results for test in result.tests
+            ),
+        },
         "failures": [
             {"name": result.name, "suite_id": result.suite_id, "errors": result.errors}
             for result in failed
@@ -73,6 +100,8 @@ def format_summary(summary: dict[str, Any]) -> str:
         f"Testruns: {summary['total']}, passed: {summary['passed']}, "
         f"failed: {summary['failed']}"
     ]
+    concurrent = summary["max_concurrent"]
+    lines.append(f"Max concurrent testruns: {concurrent['testruns']}, tests: {concurrent['tests']}")
     if summary["timings"]:
         lines.append("")
         lines.append(f"{'Timing (s)':<22}{'min':>9}{'p50':>9}{'p95':>9}{'max':>9}")

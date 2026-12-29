@@ -64,7 +64,7 @@ def test_etosctl_command(tmp_path):
     config = RunConfig(
         cluster="https://etos.example.com",
         identity="pkg:testrun/etos/load",
-        test_suite="https://example.com/sleep-1s.yaml",
+        test_suite="https://example.com/sleep-60s.yaml",
         execution_space_provider="my-provider",
         dataset=['{"a": 1}', '{"b": 2}'],
         timeout=600,

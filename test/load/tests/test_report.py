@@ -17,7 +17,7 @@
 
 from etos_load.check import RunResult
 from etos_load.check import TestLog as Log
-from etos_load.report import format_summary, load_results, percentile, summarize
+from etos_load.report import format_summary, load_results, max_concurrent, percentile, summarize
 
 
 def result(name, started, finished, errors=None):
@@ -41,17 +41,26 @@ def test_percentile():
     assert percentile([3.0], 95) == 3.0
 
 
+def test_max_concurrent():
+    """Test that only overlapping intervals count, not intervals that only touch."""
+    assert max_concurrent([]) == 0
+    assert max_concurrent([(0, 10), (10, 20)]) == 1
+    assert max_concurrent([(0, 10), (5, 15), (9, 30), (20, 25)]) == 3
+
+
 def test_summarize():
     """Test that results are counted and failures listed."""
     results = [result("run-1", 0, 10), result("run-2", 0, 20, ["Testrun failed: boom"])]
     summary = summarize(results)
     assert (summary["total"], summary["passed"], summary["failed"]) == (2, 1, 1)
     assert summary["timings"]["duration"] == {"min": 10, "p50": 10, "p95": 20, "max": 20}
+    assert summary["max_concurrent"] == {"testruns": 2, "tests": 2}
     assert summary["failures"] == [
         {"name": "run-2", "suite_id": "id-run-2", "errors": ["Testrun failed: boom"]}
     ]
     text = format_summary(summary)
     assert "Testruns: 2, passed: 1, failed: 1" in text
+    assert "Max concurrent testruns: 2, tests: 2" in text
     assert "run-2 (suite ID id-run-2): Testrun failed: boom" in text
 
 
