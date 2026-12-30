@@ -122,16 +122,42 @@ class Etos:
             retry=HTTP_RETRY_PARAMETERS.new(allowed_methods={"POST"}), timeout=START_REQUEST_TIMEOUT
         )
         headers = self.headers
-        headers["Idempotency-Key"] = str(uuid4())
+        idempotency_key = str(uuid4())
+        headers["Idempotency-Key"] = idempotency_key
+        interrupt_signals = (signal.SIGINT, signal.SIGTERM)
+        original_handlers = {signum: signal.getsignal(signum) for signum in interrupt_signals}
+
+        def handle_interrupt(signum: int, _frame: Optional[FrameType]) -> None:
+            raise _EtosSignalInterrupt(signum)
+
         try:
+            for signum in interrupt_signals:
+                signal.signal(signum, handle_interrupt)
             response = http.post(url, json=request.model_dump(), headers=headers)
         except ReadTimeout:
             self.logger.error("Timed out waiting for ETOS to respond to the start request.")
+            if self.__abort_start(idempotency_key):
+                return None, (
+                    "Timed out waiting for ETOS to respond to the start request. The start "
+                    "request was aborted, so no testrun will be executed."
+                )
             return None, (
                 "Timed out waiting for ETOS to respond to the start request. The testrun may "
                 "still have been created, please contact ETOS support with correlation ID "
                 f"{self.correlation_id}"
             )
+        except _EtosSignalInterrupt as interrupt:
+            self.logger.info(
+                "Received %s; requesting ETOS to abort the start request.",
+                signal.Signals(interrupt.signum).name,
+            )
+            for signum in interrupt_signals:
+                signal.signal(signum, signal.SIG_IGN)
+            self.__abort_start(idempotency_key)
+            raise SystemExit(128 + interrupt.signum) from None
+        finally:
+            for signum, handler in original_handlers.items():
+                signal.signal(signum, handler)
         try:
             response.raise_for_status()
             response_json = response.json()
@@ -161,6 +187,26 @@ class Etos:
                 detail = str(detail)
             return None, detail
         return self.start_response.from_response(response_json), None
+
+    def __abort_start(self, idempotency_key: str) -> bool:
+        """Request that ETOS abort a start request that may still be running.
+
+        :param idempotency_key: The Idempotency-Key of the start request.
+        :return: True if ETOS confirmed that the start request is aborted.
+        """
+        url = f"{self.cluster}/api/{self.version}/testrun/start/{idempotency_key}"
+        self.logger.info("Requesting ETOS start request abort using %r", url)
+        http = Http(retry=HTTP_RETRY_PARAMETERS, timeout=START_REQUEST_TIMEOUT)
+        try:
+            abort_response = http.delete(url, headers=self.headers)
+            if abort_response.status_code in (404, 405):
+                self.logger.warning("This ETOS cluster does not support aborting start requests.")
+                return False
+            abort_response.raise_for_status()
+        except RequestException as error:
+            self.logger.error("Failed to abort ETOS start request: %s", error)
+            return False
+        return True
 
     def __abort(self, response: ResponseSchema) -> None:
         """Request that ETOS abort the active testrun."""
