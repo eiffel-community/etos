@@ -41,7 +41,7 @@ type ProviderSpec struct {
 	// Resources describes compute resource requirements for the provider container.
 	// +kubebuilder:default={limits: {cpu: "250m", memory: "256Mi"}, requests: {cpu: "100m", memory: "128Mi"}}
 	// +optional
-	Resources corev1.ResourceRequirements `json:"resources,omitempty"`
+	Resources corev1.ResourceRequirements `json:"resources,omitzero"`
 
 	// IutProviderConfig describe the configuration for an IUT provider.
 	// +optional
