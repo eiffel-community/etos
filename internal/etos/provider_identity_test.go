@@ -17,6 +17,7 @@
 package etos
 
 import (
+	"encoding/json"
 	"testing"
 
 	"k8s.io/apimachinery/pkg/types"
@@ -57,5 +58,27 @@ func TestProviderSetsStableTelemetryIdentity(t *testing.T) {
 				t.Errorf("provider environment = %#v, want only telemetry identity variables", provider.Spec.Env)
 			}
 		})
+	}
+}
+
+// TestProviderOmitsUnsetResources verifies that unset resources are not sent to the API server,
+// so that the CRD default for resources is applied.
+func TestProviderOmitsUnsetResources(t *testing.T) {
+	provider := (&ETOSDeployment{}).provider(
+		types.NamespacedName{Name: "provider-resource-name", Namespace: "etos"},
+		"iut",
+		"provider-image",
+		"cluster-resource-name",
+	)
+	data, err := json.Marshal(provider.Spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec map[string]any
+	if err := json.Unmarshal(data, &spec); err != nil {
+		t.Fatal(err)
+	}
+	if resources, ok := spec["resources"]; ok {
+		t.Errorf("provider spec contains resources %v, want it omitted", resources)
 	}
 }
